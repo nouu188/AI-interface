@@ -1,26 +1,277 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Design tokens — verbatim from DESIGN.md (the source of truth).
+ * The system is a single warm-cream editorial theme (no dark-mode toggle);
+ * "dark" in this system means dark product surfaces (code windows), not a theme.
+ */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Fonts (loaded in layout.tsx via next/font) */
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+
+  /* --- Design surfaces & text as first-class utilities --- */
+  --color-canvas: var(--canvas);
+  --color-surface-soft: var(--surface-soft);
+  --color-surface-card: var(--surface-card);
+  --color-surface-cream-strong: var(--surface-cream-strong);
+  --color-surface-dark: var(--surface-dark);
+  --color-surface-dark-elevated: var(--surface-dark-elevated);
+  --color-surface-dark-soft: var(--surface-dark-soft);
+  --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
+
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-body-strong: var(--body-strong);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-muted-soft: var(--ink-muted-soft);
+  --color-on-primary: var(--on-primary);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-soft: var(--on-dark-soft);
+
+  --color-coral: var(--coral);
+  --color-coral-active: var(--coral-active);
+  --color-coral-disabled: var(--coral-disabled);
+  --color-accent-teal: var(--accent-teal);
+  --color-accent-amber: var(--accent-amber);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+
+  /* --- shadcn/ui semantic mappings (so ui primitives render on-brand) --- */
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface-card);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--canvas);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--coral);
+  --color-primary-foreground: var(--on-primary);
+  --color-secondary: var(--surface-soft);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-soft);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--surface-card);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--error);
+  --color-border: var(--hairline);
+  --color-input: var(--hairline);
+  --color-ring: var(--coral);
+
+  /* --- Radius scale (DESIGN.md rounded.*) --- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /*
+   * Dark product theme — matches the live claude.ai app surface (image.png).
+   * Semantic token NAMES are preserved so every `bg-canvas` / `text-ink` /
+   * `bg-surface-*` utility flips to dark without touching components:
+   *   canvas       → main content floor (slightly lighter warm charcoal)
+   *   surface-soft → sidebar rail (one step darker)
+   *   surface-card → hover / message bubble / elevated chrome
+   *   ink          → primary (near-white warm) text
+   */
+
+  /*
+   * Sampled pixel-for-pixel from the live app (image.png). The surface scale is
+   * near-neutral (barely-warm) dark gray, NOT brown — three elevation levels:
+   *   L0 main #1f1f1e · sidebar #1b1b1a
+   *   L1 (input / message bubble / hover / cards) #2b2b2a
+   *   L2 (active item / strong hover) #40403f
+   */
+
+  /* Surfaces */
+  --canvas: #1f1f1e;
+  --surface-soft: #1b1b1a;
+  --surface-card: #2b2b2a;
+  --surface-cream-strong: #40403f;
+  --surface-dark: #141413;
+  --surface-dark-elevated: #262625;
+  --surface-dark-soft: #1a1a19;
+  --hairline: #434341;
+  --hairline-soft: #343432;
+
+  /* Text (near-neutral warm-white, matched to the app) */
+  --ink: #f5f5f3;
+  --body: #d4d4d0;
+  --body-strong: #eeeeeb;
+  --ink-muted: #a6a49e;
+  --ink-muted-soft: #97958d;
+  --on-primary: #ffffff;
+  --on-dark: #faf9f5;
+  --on-dark-soft: #a09d96;
+
+  /* Brand & accent — coral sampled at #cc7c5e (the muted Anthropic coral) */
+  --coral: #cc7c5e;
+  --coral-active: #b5613f;
+  --coral-disabled: #45423d;
+  --accent-teal: #5db8a6;
+  --accent-amber: #e8a55a;
+
+  /* Semantic */
+  --success: #5db872;
+  --warning: #d4a017;
+  --error: #d98c8c;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-canvas text-body;
+  }
+  /* DESIGN.md: display headlines are always serif at weight 400–500 with
+     negative tracking; never bold, never sans. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  code,
+  pre {
+    font-family: var(--font-mono);
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--coral) 22%, transparent);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Focus ring — DESIGN.md text-input-focused: coral border + ~15% coral outer ring. */
+@utility focus-coral {
+  outline: none;
+  border-color: var(--coral);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--coral) 15%, transparent);
+}
+
+/*
+ * Loading / "thinking" glyph — the coral spike-mark breathes (scale + opacity)
+ * while it slowly rotates a full turn, matching claude.ai's generating state.
+ * transform-origin stays centered so the sunburst pulses in place.
+ */
+@keyframes spike-loading {
+  0% {
+    transform: scale(0.82) rotate(0deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1) rotate(180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.82) rotate(360deg);
+    opacity: 0.55;
+  }
+}
+.spike-loading {
+  transform-origin: center;
+  animation: spike-loading 1.4s ease-in-out infinite;
+}
+
+/*
+ * New-chat hero entrance — greeting, composer, and chips fade + rise into place,
+ * staggered (via per-element animation-delay), matching claude.ai's landing.
+ * `both` fill keeps each element hidden until its delay elapses.
+ */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.hero-enter {
+  opacity: 0;
+  animation: hero-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* Respect reduced-motion globally (DESIGN.md leaves timings out of scope,
+   so motion stays restrained and fully opt-out-able). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Syntax highlighting for code-window-card (dark surface).
+ * rehype-highlight emits highlight.js `.hljs-*` classes. Palette follows
+ * DESIGN.md's "muted blues / oranges / grays" on the dark code surface,
+ * warmed to sit against #1f1e1b rather than a cold IDE black.
+ */
+.hljs {
+  color: var(--on-dark);
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #6f6b62;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-title,
+.hljs-section,
+.hljs-type,
+.hljs-name,
+.hljs-strong {
+  color: #d9946f; /* warm coral-adjacent for keywords/structure */
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta-string {
+  color: #8fc2a0; /* muted green for strings */
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: #e8a55a; /* accent amber for numbers/symbols */
+}
+.hljs-built_in,
+.hljs-class .hljs-title,
+.hljs-function .hljs-title,
+.hljs-attr,
+.hljs-variable,
+.hljs-template-variable {
+  color: #7fb0c9; /* muted blue for identifiers/props */
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-deletion {
+  color: #d98c8c;
 }
